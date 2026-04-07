@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capacity & Manpower Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --card: #222;
+    --border: #333;
+    --accent: #f0c040;
+    --accent2: #40c0f0;
+    --accent3: #f04070;
+    --text: #f5f5f0;
+    --muted: #888;
+    --success: #50e080;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  header {
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 16px;
+    margin-bottom: 32px;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.4rem, 5vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.75rem;
+    margin-top: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 6px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .field-row.full { grid-template-columns: 1fr; }
+  .field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field label {
+    display: block;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .unit {
+    font-size: 0.6rem;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  .calc-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    text-transform: uppercase;
+    margin: 20px 0 0;
+    transition: all 0.15s;
+  }
+
+  .calc-btn:hover { background: #ffd060; transform: translateY(-1px); }
+  .calc-btn:active { transform: translateY(0); }
+
+  .results {
+    margin-top: 20px;
+    display: none;
+  }
+
+  .results.show { display: block; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .result-card.highlight {
+    border-color: var(--accent);
+    background: rgba(240,192,64,0.08);
+  }
+
+  .result-card.info {
+    border-color: var(--accent2);
+    background: rgba(64,192,240,0.06);
+  }
+
+  .result-card.warn {
+    border-color: var(--accent3);
+    background: rgba(240,64,112,0.06);
+  }
+
+  .result-card .val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .result-card.highlight .val { color: var(--accent); }
+  .result-card.info .val { color: var(--accent2); }
+  .result-card.warn .val { color: var(--accent3); }
+  .result-card .val-default { color: var(--success); }
+
+  .result-card .lbl {
+    font-size: 0.58rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .result-card.wide {
+    grid-column: 1 / -1;
+  }
+
+  .breakdown {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    font-size: 0.72rem;
+    line-height: 2;
+  }
+
+  .breakdown .row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding: 4px 0;
+    gap: 12px;
+  }
+
+  .breakdown .row:last-child { border: none; }
+
+  .breakdown .row .k { color: var(--muted); }
+  .breakdown .row .v { font-weight: 700; color: var(--text); text-align: right; }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.58rem;
+    padding: 2px 8px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .tag.green { background: rgba(80,224,128,0.15); color: var(--success); }
+  .tag.yellow { background: rgba(240,192,64,0.15); color: var(--accent); }
+  .tag.red { background: rgba(240,64,112,0.15); color: var(--accent3); }
+
+  .formula-box {
+    background: var(--surface);
+    border-left: 3px solid var(--accent2);
+    padding: 12px 14px;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-top: 12px;
+  }
+
+  .formula-box strong { color: var(--accent2); }
+
+  @media (max-width: 400px) {
+    .field-row.three { grid-template-columns: 1fr 1fr; }
+    .result-grid { grid-template-columns: 1fr; }
+    .result-card.wide { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Capacity &<br>Manpower Calc</h1>
+  <p>Manufacturing Planning Tool</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('workers')">Workers Needed</button>
+  <button class="tab" onclick="switchTab('output')">Max Output</button>
+  <button class="tab" onclick="switchTab('oee')">OEE & Efficiency</button>
+</div>
+
+<!-- TAB 1: Workers Needed -->
+<div id="tab-workers" class="panel active">
+  <div class="section">
+    <div class="section-title">Production Target</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Target Output (units)</label>
+        <input type="number" id="w-target" value="1000" min="1">
+        <div class="unit">Units per period</div>
+      </div>
+      <div class="field">
+        <label>Period</label>
+        <select id="w-period">
+          <option value="day">Per Day</option>
+          <option value="week">Per Week</option>
+          <option value="month">Per Month</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Cycle Time & Process</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Cycle Time per Unit</label>
+        <input type="number" id="w-cycle" value="5" min="0.01" step="0.01">
+        <div class="unit">Minutes/unit</div>
+      </div>
+      <div class="field">
+        <label>No. of Shifts</label>
+        <input type="number" id="w-shifts" value="1" min="1" max="3">
+        <div class="unit">Shifts/day</div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Hours per Shift</label>
+        <input type="number" id="w-shifthr" value="8" min="1" max="12" step="0.5">
+        <div class="unit">Hours</div>
+      </div>
+      <div class="field">
+        <label>Working Days/Period</label>
+        <input type="number" id="w-days" value="22" min="1" max="31">
+        <div class="unit">Days</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Losses & Allowances</div>
+    <div class="field-row three">
+      <div class="field">
+        <label>Efficiency (%)</label>
+        <input type="number" id="w-eff" value="85" min="1" max="100">
+        <div class="unit">Worker eff.</div>
+      </div>
+      <div class="field">
+        <label>Absenteeism (%)</label>
+        <input type="number" id="w-absent" value="5" min="0" max="50">
+        <div class="unit">Avg absent</div>
+      </div>
+      <div class="field">
+        <label>Scrap Rate (%)</label>
+        <input type="number" id="w-scrap" value="2" min="0" max="50">
+        <div class="unit">Defect rate</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calcWorkers()">▶ Calculate Workers Needed</button>
+
+  <div class="results" id="res-workers">
+    <div class="section">
+      <div class="section-title">Results</div>
+      <div class="result-grid">
+        <div class="result-card highlight">
+          <div class="val" id="rw-workers">—</div>
+          <div class="lbl">Workers Required</div>
+        </div>
+        <div class="result-card info">
+          <div class="val" id="rw-gross">—</div>
+          <div class="lbl">Gross Production Needed</div>
+        </div>
+        <div class="result-card">
+          <div class="val val-default" id="rw-avail">—</div>
+          <div class="lbl">Available Hours/Worker</div>
+        </div>
+        <div class="result-card">
+          <div class="val val-default" id="rw-units-worker">—</div>
+          <div class="lbl">Units per Worker</div>
+        </div>
+        <div class="result-card wide">
+          <div class="val val-default" id="rw-manhr">—</div>
+          <div class="lbl">Total Man-Hours Required</div>
+        </div>
+      </div>
+      <div class="breakdown" id="rw-breakdown"></div>
+      <div class="formula-box">
+        <strong>Formula:</strong><br>
+        Workers = (Gross Output × Cycle Time) ÷ (Available Min/Worker)<br>
+        Gross Output = Target ÷ (1 − Scrap%)<br>
+        Available Min = Shifts × Hours × 60 × Efficiency% × (1 − Absenteeism%)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: Max Output -->
+<div id="tab-output" class="panel">
+  <div class="section">
+    <div class="section-title">Workforce</div>
+    <div class="field-row">
+      <div class="field">
+        <label>No. of Workers</label>
+        <input type="number" id="o-workers" value="20" min="1">
+      </div>
+      <div class="field">
+        <label>No. of Shifts</label>
+        <input type="number" id="o-shifts" value="1" min="1" max="3">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Hours per Shift</label>
+        <input type="number" id="o-shifthr" value="8" min="1" max="12" step="0.5">
+      </div>
+      <div class="field">
+        <label>Working Days</label>
+        <input type="number" id="o-days" value="22" min="1" max="31">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Process Parameters</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Cycle Time (min/unit)</label>
+        <input type="number" id="o-cycle" value="5" min="0.01" step="0.01">
+      </div>
+      <div class="field">
+        <label>Workers per Unit</label>
+        <input type="number" id="o-wpu" value="1" min="1">
+        <div class="unit">Workers needed per unit</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Losses</div>
+    <div class="field-row three">
+      <div class="field">
+        <label>Efficiency (%)</label>
+        <input type="number" id="o-eff" value="85" min="1" max="100">
+      </div>
+      <div class="field">
+        <label>Absenteeism (%)</label>
+        <input type="number" id="o-absent" value="5" min="0" max="50">
+      </div>
+      <div class="field">
+        <label>Scrap Rate (%)</label>
+        <input type="number" id="o-scrap" value="2" min="0" max="50">
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calcOutput()">▶ Calculate Max Output</button>
+
+  <div class="results" id="res-output">
+    <div class="section">
+      <div class="section-title">Results</div>
+      <div class="result-grid">
+        <div class="result-card highlight">
+          <div class="val" id="ro-good">—</div>
+          <div class="lbl">Good Units / Period</div>
+        </div>
+        <div class="result-card info">
+          <div class="val" id="ro-gross">—</div>
+          <div class="lbl">Gross Units Produced</div>
+        </div>
+        <div class="result-card">
+          <div class="val val-default" id="ro-perday">—</div>
+          <div class="lbl">Good Units / Day</div>
+        </div>
+        <div class="result-card">
+          <div class="val val-default" id="ro-pershift">—</div>
+          <div class="lbl">Good Units / Shift</div>
+        </div>
+        <div class="result-card wide warn">
+          <div class="val" id="ro-scrapunits">—</div>
+          <div class="lbl">Scrap / Rework Units</div>
+        </div>
+      </div>
+      <div class="breakdown" id="ro-breakdown"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: OEE -->
+<div id="tab-oee" class="panel">
+  <div class="section">
+    <div class="section-title">Planned Time</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Planned Production Time (hrs)</label>
+        <input type="number" id="oee-planned" value="8" min="0.1" step="0.5">
+      </div>
+      <div class="field">
+        <label>Downtime (hrs)</label>
+        <input type="number" id="oee-down" value="0.5" min="0" step="0.1">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Performance</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Ideal Cycle Time (min/unit)</label>
+        <input type="number" id="oee-ideal" value="3" min="0.01" step="0.01">
+      </div>
+      <div class="field">
+        <label>Total Units Produced</label>
+        <input type="number" id="oee-total" value="140" min="0">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Quality</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Good (Accepted) Units</label>
+        <input type="number" id="oee-good" value="132" min="0">
+      </div>
+      <div class="field">
+        <label>Rejected / Rework Units</label>
+        <input type="number" id="oee-reject" value="8" min="0">
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calcOEE()">▶ Calculate OEE</button>
+
+  <div class="results" id="res-oee">
+    <div class="section">
+      <div class="section-title">OEE Results</div>
+      <div class="result-grid">
+        <div class="result-card highlight">
+          <div class="val" id="oee-result">—</div>
+          <div class="lbl">OEE Score <span id="oee-tag"></span></div>
+        </div>
+        <div class="result-card info">
+          <div class="val" id="oee-avail">—</div>
+          <div class="lbl">Availability</div>
+        </div>
+        <div class="result-card">
+          <div class="val val-default" id="oee-perf">—</div>
+          <div class="lbl">Performance</div>
+        </div>
+        <div class="result-card">
+          <div class="val val-default" id="oee-qual">—</div>
+          <div class="lbl">Quality Rate</div>
+        </div>
+        <div class="result-card wide">
+          <div class="val val-default" id="oee-lost">—</div>
+          <div class="lbl">Effective Lost Hours</div>
+        </div>
+      </div>
+      <div class="breakdown" id="oee-breakdown"></div>
+      <div class="formula-box">
+        <strong>OEE = Availability × Performance × Quality</strong><br>
+        Availability = (Planned − Downtime) ÷ Planned<br>
+        Performance = (Ideal Cycle × Total Units) ÷ Run Time<br>
+        Quality = Good Units ÷ Total Units<br><br>
+        <strong>World-class OEE target: ≥ 85%</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+function fmt(n, dec=1) {
+  if (n >= 1000000) return (n/1000000).toFixed(dec) + 'M';
+  if (n >= 10000) return (n/1000).toFixed(dec) + 'k';
+  return n % 1 === 0 ? n.toLocaleString() : n.toFixed(dec);
+}
+
+function calcWorkers() {
+  const target = +document.getElementById('w-target').value;
+  const period = document.getElementById('w-period').value;
+  const cycle = +document.getElementById('w-cycle').value;
+  const shifts = +document.getElementById('w-shifts').value;
+  const shifthr = +document.getElementById('w-shifthr').value;
+  const days = +document.getElementById('w-days').value;
+  const eff = +document.getElementById('w-eff').value / 100;
+  const absent = +document.getElementById('w-absent').value / 100;
+  const scrap = +document.getElementById('w-scrap').value / 100;
+
+  const grossTarget = target / (1 - scrap);
+  const totalAvailMin = shifts * shifthr * 60 * days * eff * (1 - absent);
+  const totalManMin = grossTarget * cycle;
+  const workers = Math.ceil(totalManMin / totalAvailMin);
+  const availPerWorker = totalAvailMin / days; // per day per worker -> over period
+  const availTotalPerWorker = totalAvailMin;
+  const unitsPerWorker = Math.floor(availTotalPerWorker / cycle);
+  const totalManHrs = (totalManMin / 60).toFixed(1);
+
+  document.getElementById('rw-workers').textContent = workers;
+  document.getElementById('rw-gross').textContent = fmt(Math.ceil(grossTarget));
+  document.getElementById('rw-avail').textContent = fmt(availTotalPerWorker/60, 1) + ' hrs';
+  document.getElementById('rw-units-worker').textContent = fmt(unitsPerWorker);
+  document.getElementById('rw-manhr').textContent = fmt(+totalManHrs, 1) + ' hrs';
+
+  document.getElementById('rw-breakdown').innerHTML = `
+    <div class="row"><span class="k">Target output</span><span class="v">${fmt(target)} units</span></div>
+    <div class="row"><span class="k">Scrap adjustment (+${(scrap*100).toFixed(1)}%)</span><span class="v">${fmt(Math.ceil(grossTarget))} units gross</span></div>
+    <div class="row"><span class="k">Shifts × Hours × Days</span><span class="v">${shifts} × ${shifthr}h × ${days}d</span></div>
+    <div class="row"><span class="k">Efficiency factor</span><span class="v">${(eff*100).toFixed(0)}%</span></div>
+    <div class="row"><span class="k">Absenteeism factor</span><span class="v">−${(absent*100).toFixed(0)}%</span></div>
+    <div class="row"><span class="k">Effective min/worker/period</span><span class="v">${fmt(availTotalPerWorker, 0)} min</span></div>
+    <div class="row"><span class="k">Total man-minutes needed</span><span class="v">${fmt(totalManMin, 0)} min</span></div>
+    <div class="row"><span class="k">Workers required (rounded up)</span><span class="v"><strong>${workers} workers</strong></span></div>
+  `;
+
+  document.getElementById('res-workers').classList.add('show');
+}
+
+function calcOutput() {
+  const workers = +document.getElementById('o-workers').value;
+  const shifts = +document.getElementById('o-shifts').value;
+  const shifthr = +document.getElementById('o-shifthr').value;
+  const days = +document.getElementById('o-days').value;
+  const cycle = +document.getElementById('o-cycle').value;
+  const wpu = +document.getElementById('o-wpu').value;
+  const eff = +document.getElementById('o-eff').value / 100;
+  const absent = +document.getElementById('o-absent').value / 100;
+  const scrap = +document.getElementById('o-scrap').value / 100;
+
+  const effectiveWorkers = workers * (1 - absent);
+  const totalMinPeriod = effectiveWorkers * shifts * shifthr * 60 * days * eff;
+  const grossUnits = Math.floor(totalMinPeriod / (cycle * wpu));
+  const goodUnits = Math.floor(grossUnits * (1 - scrap));
+  const scrapUnits = grossUnits - goodUnits;
+  const perDay = Math.floor(goodUnits / days);
+  const perShift = Math.floor(goodUnits / (days * shifts));
+
+  document.getElementById('ro-good').textContent = fmt(goodUnits);
+  document.getElementById('ro-gross').textContent = fmt(grossUnits);
+  document.getElementById('ro-perday').textContent = fmt(perDay);
+  document.getElementById('ro-pershift').textContent = fmt(perShift);
+  document.getElementById('ro-scrapunits').textContent = fmt(scrapUnits) + ' units lost to scrap';
+
+  document.getElementById('ro-breakdown').innerHTML = `
+    <div class="row"><span class="k">Total workers</span><span class="v">${workers}</span></div>
+    <div class="row"><span class="k">Effective workers (after ${(absent*100).toFixed(0)}% absent)</span><span class="v">${effectiveWorkers.toFixed(1)}</span></div>
+    <div class="row"><span class="k">Workers per unit</span><span class="v">${wpu}</span></div>
+    <div class="row"><span class="k">Total available man-min</span><span class="v">${fmt(totalMinPeriod, 0)} min</span></div>
+    <div class="row"><span class="k">Cycle time per unit</span><span class="v">${cycle} min</span></div>
+    <div class="row"><span class="k">Gross units produced</span><span class="v">${fmt(grossUnits)}</span></div>
+    <div class="row"><span class="k">Scrap (${(scrap*100).toFixed(1)}%)</span><span class="v">−${fmt(scrapUnits)} units</span></div>
+    <div class="row"><span class="k">Good units output</span><span class="v"><strong>${fmt(goodUnits)} units</strong></span></div>
+  `;
+
+  document.getElementById('res-output').classList.add('show');
+}
+
+function calcOEE() {
+  const planned = +document.getElementById('oee-planned').value;
+  const down = +document.getElementById('oee-down').value;
+  const ideal = +document.getElementById('oee-ideal').value;
+  const total = +document.getElementById('oee-total').value;
+  const good = +document.getElementById('oee-good').value;
+
+  const runTime = planned - down;
+  const avail = runTime / planned;
+  const perf = (ideal * total) / (runTime * 60);
+  const qual = good / total;
+  const oee = avail * perf * qual;
+  const lostHrs = planned * (1 - oee);
+
+  const pct = v => (v * 100).toFixed(1) + '%';
+
+  let tag = '', tagClass = '';
+  if (oee >= 0.85) { tag = 'World Class'; tagClass = 'green'; }
+  else if (oee >= 0.65) { tag = 'Acceptable'; tagClass = 'yellow'; }
+  else { tag = 'Needs Work'; tagClass = 'red'; }
+
+  document.getElementById('oee-result').textContent = pct(oee);
+  document.getElementById('oee-tag').innerHTML = `<span class="tag ${tagClass}">${tag}</span>`;
+  document.getElementById('oee-avail').textContent = pct(avail);
+  document.getElementById('oee-perf').textContent = pct(perf);
+  document.getElementById('oee-qual').textContent = pct(qual);
+  document.getElementById('oee-lost').textContent = lostHrs.toFixed(2) + ' hrs / shift';
+
+  document.getElementById('oee-breakdown').innerHTML = `
+    <div class="row"><span class="k">Planned time</span><span class="v">${planned} hrs</span></div>
+    <div class="row"><span class="k">Downtime</span><span class="v">${down} hrs</span></div>
+    <div class="row"><span class="k">Run time</span><span class="v">${runTime.toFixed(2)} hrs</span></div>
+    <div class="row"><span class="k">Availability</span><span class="v">${pct(avail)}</span></div>
+    <div class="row"><span class="k">Performance</span><span class="v">${pct(perf)}</span></div>
+    <div class="row"><span class="k">Quality rate</span><span class="v">${pct(qual)}</span></div>
+    <div class="row"><span class="k">Effective lost hours/shift</span><span class="v">${lostHrs.toFixed(2)} hrs</span></div>
+    <div class="row"><span class="k">OEE Score</span><span class="v"><strong>${pct(oee)} — ${tag}</strong></span></div>
+  `;
+
+  document.getElementById('res-oee').classList.add('show');
+}
+</script>
+</body>
+</html>
